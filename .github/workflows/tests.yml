@@ -1,0 +1,34 @@
+name: Playwright Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 20 * * *'   # nightly, 02:00 IST
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - run: npx playwright test tests/api.spec.js
+
+  ui-tests:
+    needs: api-tests            # UI tests run only if API tests pass
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/ui.spec.js
+      - uses: actions/upload-artifact@v4
+        if: always()            # save report even when tests fail
+        with:
+          name: playwright-report
+          path: playwright-report/
